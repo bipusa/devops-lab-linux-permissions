@@ -22,32 +22,54 @@ chmod 640 "$B/config/app.env"                       # file:   root rw-, clippy r
 
 # --- 1. The top of the tree: /srv/clippy itself and deploy-error.log ------------------
 # Goal: only root can change /srv/clippy. The error log belongs to root, group devs, and others cannot read it.
-# TODO
+sudo chown root:root /srv/clippy                       #owner root, group root
+sudo chmod 755 /srv/clippy                              # folder: root rwx, group r-x (can enter), others r-x (can enter)
+
+sudo chown root:devs /srv/clippy/deploy-error.log        # owner root, group dev
+sudo chmod 640 /srv/clippy/deploy-error.log             # file:   root rw-, group r-- (can read), others nothing
 
 # --- 2. app/ (the code) ---------------------------------------------------------------
 # Goal: root owns all of it. Everyone can walk through the folders (so deploy can reach v1).
 #       The app (group clippy) can READ main.py but cannot change it.
-# TODO
+sudo chown -R root:clippy /srv/clippy/app
+sudo chmod 755 /srv/clippy/app
+sudo chmod 755 /srv/clippy/app/releases
+sudo chmod 755 /srv/clippy/app/releases/v1
+
+sudo chmod 640 /srv/clippy/app/releases/v1/main.py
+
 
 # --- 3. logs/ -------------------------------------------------------------------------
 # Goal: owner clippy, group devs, mode 2775 (the 2 is the SGID bit: new files get the group devs).
 #       Every file already inside logs/ (app.log, and any test files you create) must be clippy:devs with mode 664.
-# TODO
+sudo chown -R clippy:devs /srv/clippy/logs
+sudo chmod 2775 /srv/clippy/logs
+sudo chmod 664 /srv/clippy/logs/*
 
 # --- 4. scripts/ and scripts/deploy.sh -------------------------------------------------
 # Goal: owner root, group devs. Developers can run deploy.sh, only root can change it, others nothing.
-# TODO
+sudo chown root:devs /srv/clippy/scripts
+sudo chmod 750 /srv/clippy/scripts
+sudo chown root:devs /srv/clippy/scripts/deploy.sh
+sudo chmod 750 /srv/clippy/scripts/deploy.sh
 
 # --- 5. keys/ and keys/deploy_key ------------------------------------------------------
 # Goal: owner deploy, group deploy. Only deploy can even look inside keys/. The key file is 600.
-# TODO
+sudo chown deploy:deploy /srv/clippy/keys
+sudo chmod 700 /srv/clippy/keys
+sudo chown deploy:deploy /srv/clippy/keys/deploy_key
+sudo chmod 600 /srv/clippy/keys/deploy_key
 
 # --- 6. data/ --------------------------------------------------------------------------
 # Goal: owner clippy, group clippy. Only the app can use it.
-# TODO
+sudo chown clippy:clippy /srv/clippy/data
+sudo chmod 700 /srv/clippy/data
 
 # --- 7. backups/ and backups/dump ------------------------------------------------------
 # Goal: owner root, group root. dump must NOT be setuid any more (no 4 in front of its mode).
-# TODO
+sudo chown root:root /srv/clippy/backups
+sudo chmod 700 /srv/clippy/backups
+sudo chown root:root /srv/clippy/backups/dump
+sudo chmod 700 /srv/clippy/backups/dump
 
 echo "fix.sh finished. Now run: sudo ./verify.sh"
